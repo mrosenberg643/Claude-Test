@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mine Production Dashboard</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f4f0; color: #1a1a18; padding: 1.5rem; font-size: 14px; }
+
+  .page-header { margin-bottom: 1.25rem; }
+  .page-header h1 { font-size: 20px; font-weight: 500; color: #1a1a18; }
+  .page-header p { font-size: 13px; color: #5f5e5a; margin-top: 3px; }
+
+  .tabs { display: flex; gap: 4px; margin-bottom: 1.5rem; border-bottom: 1px solid #d3d1c7; }
+  .tab { padding: 8px 16px; font-size: 13px; font-weight: 500; color: #888780; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .tab.active { color: #185FA5; border-bottom-color: #185FA5; }
+  .tab:hover:not(.active) { color: #444441; }
+
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 1.25rem; }
+  .kpi-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 1.25rem; }
+  .kpi { background: #fff; border-radius: 8px; border: 0.5px solid rgba(0,0,0,0.1); padding: 12px 14px; }
+  .kpi-label { font-size: 11px; color: #888780; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .kpi-row { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .kpi-val-primary { font-size: 20px; font-weight: 500; color: #185FA5; }
+  .kpi-val-secondary { font-size: 14px; color: #888780; }
+  .kpi-badge { font-size: 11px; font-weight: 500; padding: 2px 7px; border-radius: 20px; display: inline-block; margin-top: 5px; }
+  .badge-up   { background: #EAF3DE; color: #3B6D11; }
+  .badge-down { background: #FCEBEB; color: #A32D2D; }
+  .badge-warn { background: #FAEEDA; color: #854F0B; }
+  .badge-neu  { background: #E6F1FB; color: #185FA5; }
+
+  .card { background: #fff; border-radius: 10px; border: 0.5px solid rgba(0,0,0,0.1); padding: 16px; margin-bottom: 1.25rem; }
+  .card-title { font-size: 11px; font-weight: 500; color: #888780; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 10px; }
+  .chart-wrap { position: relative; width: 100%; height: 240px; }
+  .chart-wrap-sm { position: relative; width: 100%; height: 185px; }
+  .chart-wrap-xs { position: relative; width: 100%; height: 150px; }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 1.25rem; }
+  .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 1.25rem; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 10px; font-size: 12px; color: #5f5e5a; }
+  .legend span { display: flex; align-items: center; gap: 5px; }
+  .leg { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+  .leg-dashed { width: 18px; height: 2px; border-top: 2px dashed; flex-shrink: 0; }
+
+  .kpi-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .kpi-table th { text-align: left; font-weight: 500; color: #888780; padding: 6px 10px; border-bottom: 1px solid #e8e7e3; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .kpi-table td { padding: 8px 10px; border-bottom: 0.5px solid #f0efe9; color: #1a1a18; }
+  .kpi-table tr:last-child td { border-bottom: none; }
+  .kpi-table td:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+  .kpi-table .total-row td { font-weight: 500; background: #f5f4f0; color: #1a1a18; }
+  .pill { display: inline-block; padding: 1px 7px; border-radius: 20px; font-size: 11px; font-weight: 500; }
+  .pill-green { background: #EAF3DE; color: #3B6D11; }
+  .pill-red   { background: #FCEBEB; color: #A32D2D; }
+  .pill-amber { background: #FAEEDA; color: #854F0B; }
+  .pill-blue  { background: #E6F1FB; color: #185FA5; }
+
+  .insight { background: #E6F1FB; border-radius: 8px; padding: 12px 16px; margin-top: 1.25rem; }
+  .insight h3 { font-size: 11px; font-weight: 500; color: #0C447C; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .insight ul { font-size: 12px; color: #185FA5; padding-left: 14px; line-height: 1.9; }
+
+  footer { font-size: 11px; color: #b4b2a9; text-align: center; margin-top: 1.5rem; padding-top: 1rem; border-top: 0.5px solid #d3d1c7; }
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <h1>Mine Production Dashboard</h1>
+  <p>Gypsum Resources Materials &nbsp;·&nbsp; January – April 2026 &nbsp;·&nbsp; Source: Google Drive</p>
+</div>
+
+<div class="tabs">
+  <div class="tab active" data-tab="kpis">Mining KPIs</div>
+  <div class="tab" data-tab="yoy">2025 vs 2026</div>
+  <div class="tab" data-tab="crusher">Mine vs Crusher</div>
+</div>
+
+<!-- ═══ TAB 1: MINING KPIs ═══ -->
+<div id="tab-kpis" class="tab-panel active">
+
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="kpi-label">Stripping ratio (Jan–Apr avg)</div>
+      <div class="kpi-row"><span class="kpi-val-primary">1.70</span><span class="kpi-val-secondary">t waste / t gypsum</span></div>
+      <span class="kpi-badge badge-warn">Mar peak: 2.95</span>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Reject rate (Jan–Apr avg)</div>
+      <div class="kpi-row"><span class="kpi-val-primary">0.79%</span><span class="kpi-val-secondary">of total mined</span></div>
+      <span class="kpi-badge badge-up">Apr best: 0.43%</span>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Mine productivity</div>
+      <div class="kpi-row"><span class="kpi-val-primary">183</span><span class="kpi-val-secondary">tons / hr avg</span></div>
+      <span class="kpi-badge badge-down">Declining Jan→Apr</span>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Overburden moved (Jan–Apr)</div>
+      <div class="kpi-row"><span class="kpi-val-primary">544,495</span><span class="kpi-val-secondary">tons</span></div>
+      <span class="kpi-badge badge-neu">95.9% of total waste</span>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="card" style="margin-bottom:0">
+      <div class="card-title">Stripping ratio — tons waste per ton gypsum</div>
+      <div class="chart-wrap-sm"><canvas id="c-strip" role="img" aria-label="Monthly stripping ratio bar chart"></canvas></div>
+    </div>
+    <div class="card" style="margin-bottom:0">
+      <div class="card-title">Reject rate % of total mined</div>
+      <div class="chart-wrap-sm"><canvas id="c-reject" role="img" aria-label="Monthly reject rate line chart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Gypsum breakdown — crusher feed vs breaker pile</div>
+    <div class="legend">
+      <span><span class="leg" style="background:#1D9E75"></span>Crusher feed (direct)</span>
+      <span><span class="leg" style="background:#9FE1CB"></span>Breaker pile (oversize)</span>
+    </div>
+    <div class="chart-wrap"><canvas id="c-gyp-split" role="img" aria-label="Stacked bar showing gypsum split between crusher feed and breaker pile"></canvas></div>
+  </div>
+
+  <div class="two-col">
+    <div class="card" style="margin-bottom:0">
+      <div class="card-title">Mine productivity — tons mined per hour</div>
+      <div class="chart-wrap-sm"><canvas id="c-prod" role="img" aria-label="Monthly productivity bar chart"></canvas></div>
+    </div>
+    <div class="card" style="margin-bottom:0">
+      <div class="card-title">Overburden moved (tons)</div>
+      <div class="chart-wrap-sm"><canvas id="c-ob" role="img" aria-label="Monthly overburden tons bar chart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:0">
+    <div class="card-title">Monthly KPI summary table</div>
+    <table class="kpi-table">
+      <thead>
+        <tr>
+          <th>Month</th>
+          <th>Hours worked</th>
+          <th>Total mined (t)</th>
+          <th>Total gypsum (t)</th>
+          <th>Total waste (t)</th>
+          <th>Stripping ratio</th>
+          <th>Reject rate</th>
+          <th>Tons / hr</th>
+          <th>Gypsum yield</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>January</td><td>1,271</td><td>257,240</td><td>91,590</td><td>165,650</td><td>1.81</td><td><span class="pill pill-blue">0.77%</span></td><td>202</td><td><span class="pill pill-amber">35.6%</span></td></tr>
+        <tr><td>February</td><td>1,102</td><td>216,320</td><td>95,930</td><td>120,390</td><td>1.25</td><td><span class="pill pill-amber">1.21%</span></td><td>196</td><td><span class="pill pill-blue">44.3%</span></td></tr>
+        <tr><td>March</td><td>1,361</td><td>251,520</td><td>63,720</td><td>187,800</td><td>2.95</td><td><span class="pill pill-blue">0.75%</span></td><td>185</td><td><span class="pill pill-red">25.3%</span></td></tr>
+        <tr><td>April</td><td>1,209</td><td>177,765</td><td>99,855</td><td>77,910</td><td>0.78</td><td><span class="pill pill-green">0.43%</span></td><td>147</td><td><span class="pill pill-green">56.2%</span></td></tr>
+        <tr class="total-row"><td>Total / Avg</td><td>4,942</td><td>902,845</td><td>351,095</td><td>551,750</td><td>1.70</td><td>0.79%</td><td>183</td><td>38.9%</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="insight">
+    <h3>KPI highlights</h3>
+    <ul>
+      <li>March had the worst stripping ratio (2.95:1) — nearly 3 tons of waste removed for every ton of gypsum, driven by heavy overburden stripping (185,910 tons)</li>
+      <li>April shows the operation returning to form: best gypsum yield (56.2%), lowest stripping ratio (0.78:1), and lowest reject rate (0.43%)</li>
+      <li>Productivity is on a steady decline Jan→Apr (202 → 147 t/hr), likely reflecting harder ground conditions or a higher proportion of waste-stripping shifts</li>
+      <li>Breaker pile peaked in February at 55.8% of gypsum — indicating more oversize material that month, which slows crusher throughput</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ═══ TAB 2: YoY ═══ -->
+<div id="tab-yoy" class="tab-panel">
+
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="kpi-label">Total mined</div>
+      <div class="kpi-row"><span class="kpi-val-primary">902,845</span><span class="kpi-val-secondary">vs 457,127</span></div>
+      <span class="kpi-badge badge-up">+97.5% YoY</span>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Total gypsum</div>
+      <div class="kpi-row"><span class="kpi-val-primary">351,095</span><span class="kpi-val-secondary">vs 340,125</span></div>
+      <span class="kpi-badge badge-up">+3.2% YoY</span>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Hours worked</div>
+      <div class="kpi-row"><span class="kpi-val-primary">4,942</span><span class="kpi-val-secondary">vs 2,445</span></div>
+      <span class="kpi-badge badge-up">+102% YoY</span>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Avg gypsum yield</div>
+      <div class="kpi-row"><span class="kpi-val-primary">38.9%</span><span class="kpi-val-secondary">vs 74.4%</span></div>
+      <span class="kpi-badge badge-down">−35.5 pts YoY</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Total tons mined — 2026 vs 2025</div>
+    <div class="legend">
+      <span><span class="leg" style="background:#378ADD"></span>2026</span>
+      <span><span class="leg" style="background:#B4B2A9"></span>2025</span>
+    </div>
+    <div class="chart-wrap"><canvas id="c-mined" role="img" aria-label="Monthly total mined comparison 2025 vs 2026"></canvas></div>
+  </div>
+
+  <div class="two-col">
+    <div class="card" style="margin-bottom:0">
+      <div class="card-title">Total gypsum (tons)</div>
+      <div class="legend">
+        <span><span class="leg" style="background:#1D9E75"></span>2026</span>
+        <span><span class="leg" style="background:#9FE1CB"></span>2025</span>
+      </div>
+      <div class="chart-wrap-sm"><canvas id="c-gypsum" role="img" aria-label="Monthly gypsum comparison"></canvas></div>
+    </div>
+    <div class="card" style="margin-bottom:0">
+      <div class="card-title">Hours worked</div>
+      <div class="legend">
+        <span><span class="leg" style="background:#534AB7"></span>2026</span>
+        <span><span class="leg" style="background:#AFA9EC"></span>2025</span>
+      </div>
+      <div class="chart-wrap-sm"><canvas id="c-hours" role="img" aria-label="Monthly hours worked comparison"></canvas></div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="card" style="margin-bottom:0">
+      <div class="card-title">Gypsum yield %</div>
+      <div class="legend">
+        <span><span class="leg" style="background:#1D9E75"></span>2026</span>
+        <span><span class="leg-dashed" style="border-color:#9FE1CB"></span>2025</span>
+      </div>
+      <div class="chart-wrap-sm"><canvas id="c-yield" role="img" aria-label="Monthly gypsum yield % comparison"></canvas></div>
+    </div>
+    <div class="card" style="margin-bottom:0">
+      <div class="card-title">Efficiency — tons/hr</div>
+      <div class="legend">
+        <span><span class="leg" style="background:#BA7517"></span>2026</span>
+        <span><span class="leg" style="background:#FAC775"></span>2025</span>
+      </div>
+      <div class="chart-wrap-sm"><canvas id="c-eff" role="img" aria-label="Monthly efficiency tons per hour comparison"></canvas></div>
+    </div>
+  </div>
+
+  <div class="insight">
+    <h3>Key takeaways</h3>
+    <ul>
+      <li>Total tons mined nearly doubled (+97.5%) — the operation has scaled significantly in 2026</li>
+      <li>Gypsum extracted is nearly flat (+3.2%) — almost all extra volume is waste/overburden stripping</li>
+      <li>Gypsum yield dropped sharply (74.4% → 38.9%) because far more waste is being moved per ton of gypsum</li>
+      <li>April 2026 best yield month (56.2%), suggesting crews shifting to richer zones</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ═══ TAB 3: MINE vs CRUSHER ═══ -->
+<div id="tab-crusher" class="tab-panel">
+
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="kpi-label">Gypsum mined (Jan–Apr)</div>
+      <div class="kpi-row"><span class="kpi-val-primary">351,095</span></div>
+      <span class="kpi-badge badge-neu">tons</span>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Crusher throughput</div>
+      <div class="kpi-row"><span class="kpi-val-primary">302,092</span></div>
+      <span class="kpi-badge badge-neu">tons crushed</span>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Feed gap → stockpile</div>
+      <div class="kpi-row"><span class="kpi-val-primary">49,003</span></div>
+      <span class="kpi-badge badge-warn">+14% surplus</span>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Avg crusher uptime</div>
+      <div class="kpi-row"><span class="kpi-val-primary">85.2%</span></div>
+      <span class="kpi-badge badge-down">Apr downtime: 62.5 hrs</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Gypsum mined vs crusher throughput — feed gap</div>
+    <div class="legend">
+      <span><span class="leg" style="background:#1D9E75"></span>Gypsum mined</span>
+      <span><span class="leg" style="background:#378ADD"></span>Crusher throughput</span>
+      <span><span class="leg" style="background:#EF9F27"></span>Surplus to stockpile</span>
+      <span><span class="leg" style="background:#E24B4A"></span>Deficit (drew from stockpile)</span>
+    </div>
+    <div class="chart-wrap"><canvas id="c-gap" role="img" aria-label="Mine gypsum vs crusher throughput with gap bars"></canvas></div>
+  </div>
+
+  <div class="two-col">
+    <div class="card" style="margin-bottom:0">
+      <div class="card-title">Crusher uptime vs downtime (hrs)</div>
+      <div class="legend">
+        <span><span class="leg" style="background:#1D9E75"></span>Uptime</span>
+        <span><span class="leg" style="background:#E24B4A"></span>Downtime</span>
+      </div>
+      <div class="chart-wrap-sm"><canvas id="c-uptime" role="img" aria-label="Crusher uptime vs downtime stacked bar"></canvas></div>
+    </div>
+    <div class="card" style="margin-bottom:0">
+      <div class="card-title">Crusher product mix (tons)</div>
+      <div class="legend">
+        <span><span class="leg" style="background:#534AB7"></span>Certainteed</span>
+        <span><span class="leg" style="background:#378ADD"></span>Concrete</span>
+        <span><span class="leg" style="background:#1D9E75"></span>Ag</span>
+        <span><span class="leg" style="background:#E24B4A"></span>Reject</span>
+      </div>
+      <div class="chart-wrap-sm"><canvas id="c-product" role="img" aria-label="Crusher product mix stacked bar"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Crusher utilization % by month</div>
+    <div class="legend"><span><span class="leg" style="background:#BA7517"></span>Uptime %</span></div>
+    <div style="position:relative;width:100%;height:130px;"><canvas id="c-util" role="img" aria-label="Crusher utilization line chart"></canvas></div>
+  </div>
+
+  <div class="insight">
+    <h3>Key takeaways</h3>
+    <ul>
+      <li>Crusher is the rate-limiter — the mine feeds more gypsum than it can process every month except March</li>
+      <li>49,003 tons building in stockpile Jan–Apr — a 14% surplus over crusher capacity</li>
+      <li>Downtime is trending up (38 hrs in Jan → 63 hrs in Apr) — warrants close monitoring</li>
+      <li>Certainteed output falling sharply (27K → 18K tons); Concrete and Ag holding steady</li>
+      <li>March anomaly: crusher drew ~3,860 tons from stockpile to cover lighter mine output</li>
+    </ul>
+  </div>
+</div>
+
+<footer>Mine Production &amp; Crusher — Jan–Apr 2026 &nbsp;·&nbsp; Gypsum Resources Materials &nbsp;·&nbsp; Updated May 10, 2026</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.js" integrity="sha384-iU8HYtnGQ8Cy4zl7gbNMOhsDTTKX02BTXptVP/vqAWIaTfM7isw76iyZCsjL2eVi" crossorigin="anonymous"></script>
+<script>
+const months = ['Jan','Feb','Mar','Apr'];
+
+/* ── Raw data ── */
+const d26 = { mined:[257240,216320,251520,177765], gypsum:[91590,95930,63720,99855], hours:[1270.5,1102,1361,1208.5], waste:[165650,120390,187800,77910], reject:[1990,2610,1890,765], feed:[55410,42360,40680,60540], breaker:[36180,53570,23040,39315], ob:[163660,117780,185910,77145] };
+const d25 = { mined:[93375,129377,107700,126675], gypsum:[80325,70275,95325,94200], hours:[518,528,648,751] };
+
+/* ── Derived ── */
+const strip   = d26.waste.map((w,i)=>(w/d26.gypsum[i]).toFixed(2));
+const rejectR = d26.mined.map((m,i)=>+(d26.reject[i]/m*100).toFixed(2));
+const prod26  = d26.mined.map((m,i)=>Math.round(m/d26.hours[i]));
+const prod25  = d25.mined.map((m,i)=>Math.round(m/d25.hours[i]));
+const yield26 = d26.mined.map((m,i)=>+(d26.gypsum[i]/m*100).toFixed(1));
+const yield25 = d25.mined.map((m,i)=>+(d25.gypsum[i]/m*100).toFixed(1));
+
+const mined   = d26.gypsum;
+const crushed = [78095,81553.5,67578,74865];
+const gap     = mined.map((m,i)=>m-crushed[i]);
+const uptime  = [237,258.2,248.25,276];
+const downtime= [38.25,25.3,57.75,62.5];
+const util    = uptime.map((u,i)=>+((u/(u+downtime[i]))*100).toFixed(1));
+const cert    = [27358.4,35735.9,20745.3,18408];
+const concrete= [26171.2,16285.8,16701.5,20233.9];
+const ag      = [11520.5,11852.8,8124.2,11235.1];
+const reject  = [851,149.5,1161.5,1288];
+
+/* ── Helpers ── */
+const xS = { ticks:{font:{size:11},autoSkip:false}, grid:{display:false} };
+const yS = { ticks:{font:{size:11}}, grid:{color:'rgba(0,0,0,0.06)'} };
+const tip = unit => ({ plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label: c=>' '+c.parsed.y.toLocaleString()+(unit?' '+unit:'') }}}});
+
+function mk(id, type, datasets, extraOpts={}) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  new Chart(el, { type, data:{labels:months, datasets}, options:{responsive:true,maintainAspectRatio:false, ...extraOpts} });
+}
+
+/* ── KPI tab charts ── */
+mk('c-strip','bar',[
+  {label:'Stripping ratio',data:strip,backgroundColor:strip.map(s=>s>2?'#E24B4A':s>1.5?'#EF9F27':'#1D9E75'),borderRadius:4}
+],{...tip(':1'),scales:{x:xS,y:{...yS,min:0,max:3.5}}});
+
+mk('c-reject','line',[
+  {label:'Reject %',data:rejectR,borderColor:'#E24B4A',backgroundColor:'rgba(226,75,74,0.08)',fill:true,tension:0.35,pointRadius:5,pointBackgroundColor:'#E24B4A'}
+],{...tip('%'),scales:{x:xS,y:{...yS,ticks:{...yS.ticks,callback:v=>v+'%'},min:0,max:2}}});
+
+mk('c-gyp-split','bar',[
+  {label:'Crusher feed',data:d26.feed,backgroundColor:'#1D9E75',borderRadius:0,stack:'g'},
+  {label:'Breaker pile',data:d26.breaker,backgroundColor:'#9FE1CB',borderRadius:3,stack:'g'}
+],{...tip('t'),scales:{x:xS,y:{...yS,stacked:true}}});
+
+mk('c-prod','bar',[
+  {label:'Tons/hr',data:prod26,backgroundColor:'#BA7517',borderRadius:4}
+],{...tip('t/hr'),scales:{x:xS,y:{...yS,min:100}}});
+
+mk('c-ob','bar',[
+  {label:'Overburden',data:d26.ob,backgroundColor:'#888780',borderRadius:4}
+],{...tip('t'),scales:{x:xS,y:{...yS,min:0}}});
+
+/* ── YoY tab charts ── */
+mk('c-mined','bar',[
+  {label:'2026',data:d26.mined,backgroundColor:'#378ADD',borderRadius:3},
+  {label:'2025',data:d25.mined,backgroundColor:'#B4B2A9',borderRadius:3}
+],{...tip('t'),scales:{x:xS,y:yS}});
+
+mk('c-gypsum','bar',[
+  {label:'2026',data:d26.gypsum,backgroundColor:'#1D9E75',borderRadius:3},
+  {label:'2025',data:d25.gypsum,backgroundColor:'#9FE1CB',borderRadius:3}
+],{...tip('t'),scales:{x:xS,y:yS}});
+
+mk('c-hours','bar',[
+  {label:'2026',data:d26.hours,backgroundColor:'#534AB7',borderRadius:3},
+  {label:'2025',data:d25.hours,backgroundColor:'#AFA9EC',borderRadius:3}
+],{...tip('hrs'),scales:{x:xS,y:{...yS,min:0}}});
+
+new Chart(document.getElementById('c-yield'),{type:'line',data:{labels:months,datasets:[
+  {label:'2026',data:yield26,borderColor:'#1D9E75',backgroundColor:'rgba(29,158,117,0.08)',fill:true,tension:0.35,pointRadius:4,pointBackgroundColor:'#1D9E75'},
+  {label:'2025',data:yield25,borderColor:'#9FE1CB',borderDash:[5,3],backgroundColor:'rgba(159,225,203,0.05)',fill:true,tension:0.35,pointRadius:4,pointBackgroundColor:'#9FE1CB'}
+]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+c.parsed.y+'%'}}},scales:{x:xS,y:{...yS,ticks:{...yS.ticks,callback:v=>v+'%'},min:0,max:100}}}});
+
+mk('c-eff','bar',[
+  {label:'2026',data:prod26,backgroundColor:'#BA7517',borderRadius:3},
+  {label:'2025',data:prod25,backgroundColor:'#FAC775',borderRadius:3}
+],{...tip('t/hr'),scales:{x:xS,y:{...yS,min:100}}});
+
+/* ── Crusher tab charts ── */
+mk('c-gap','bar',[
+  {label:'Gypsum mined',data:mined,backgroundColor:'#1D9E75',borderRadius:3,order:2},
+  {label:'Crusher throughput',data:crushed,backgroundColor:'#378ADD',borderRadius:3,order:3},
+  {label:'Feed gap',data:gap,backgroundColor:gap.map(g=>g>=0?'#EF9F27':'#E24B4A'),borderRadius:3,order:1}
+],{...tip('t'),scales:{x:xS,y:{...yS,min:0}}});
+
+mk('c-uptime','bar',[
+  {label:'Uptime',data:uptime,backgroundColor:'#1D9E75',borderRadius:0,stack:'s'},
+  {label:'Downtime',data:downtime,backgroundColor:'#E24B4A',borderRadius:3,stack:'s'}
+],{...tip('hrs'),scales:{x:xS,y:{...yS,stacked:true}}});
+
+mk('c-product','bar',[
+  {label:'Certainteed',data:cert,backgroundColor:'#534AB7',stack:'p',borderRadius:0},
+  {label:'Concrete',data:concrete,backgroundColor:'#378ADD',stack:'p',borderRadius:0},
+  {label:'Ag',data:ag,backgroundColor:'#1D9E75',stack:'p',borderRadius:0},
+  {label:'Reject',data:reject,backgroundColor:'#E24B4A',stack:'p',borderRadius:3}
+],{...tip('t'),scales:{x:xS,y:{...yS,stacked:true}}});
+
+new Chart(document.getElementById('c-util'),{type:'line',data:{labels:months,datasets:[
+  {label:'Uptime %',data:util,borderColor:'#BA7517',backgroundColor:'rgba(186,117,23,0.1)',fill:true,tension:0.35,pointRadius:4,pointBackgroundColor:'#BA7517'}
+]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+c.parsed.y+'%'}}},scales:{x:xS,y:{...yS,ticks:{...yS.ticks,callback:v=>v+'%'},min:70,max:100}}}});
+
+/* ── Tab switching ── */
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('tab-'+tab.dataset.tab).classList.add('active');
+  });
+});
+</script>
+</body>
+</html>

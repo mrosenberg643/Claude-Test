@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scale Tickets — 05/09/2026</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f3; color: #1a1a1a; padding: 2rem; }
+  h1 { font-size: 20px; font-weight: 500; margin-bottom: 4px; }
+  .subtitle { font-size: 13px; color: #777; margin-bottom: 1.5rem; }
+  .card { background: #fff; border: 0.5px solid rgba(0,0,0,0.12); border-radius: 12px; padding: 1.25rem; }
+  .metric-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 1.5rem; }
+  .metric { background: #f1efe8; border-radius: 8px; padding: 1rem; }
+  .metric-label { font-size: 13px; color: #777; margin-bottom: 4px; }
+  .metric-value { font-size: 26px; font-weight: 500; }
+  .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 1.5rem; }
+  .chart-section { }
+  .chart-label { font-size: 13px; font-weight: 500; color: #555; margin-bottom: 8px; }
+  .chart-wrap { position: relative; width: 100%; height: 200px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 6px; font-size: 12px; color: #777; }
+  .legend-item { display: flex; align-items: center; gap: 4px; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+  .customer-chart-wrap { position: relative; width: 100%; height: 240px; margin-bottom: 1.5rem; }
+  .location-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 1.5rem; }
+  .location-card { background: #f1efe8; border-radius: 8px; padding: 1rem; }
+  .location-name { font-size: 13px; color: #777; margin-bottom: 2px; }
+  .location-revenue { font-size: 22px; font-weight: 500; margin-bottom: 4px; }
+  .location-detail { font-size: 12px; color: #999; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
+  thead th { text-align: left; padding: 8px 12px; font-weight: 500; color: #777; border-bottom: 0.5px solid rgba(0,0,0,0.1); background: #f9f9f7; }
+  thead th:not(:first-child) { text-align: right; }
+  tbody td { padding: 8px 12px; border-bottom: 0.5px solid rgba(0,0,0,0.07); }
+  tbody td:not(:first-child) { text-align: right; }
+  tbody tr:last-child td { background: #f9f9f7; font-weight: 500; }
+  @media (max-width: 600px) {
+    .metric-grid, .charts-grid, .location-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<h1>Scale Ticket Accounting Report</h1>
+<p class="subtitle">05/09/2026 · All locations · 47 tickets</p>
+
+<div class="metric-grid">
+  <div class="metric"><p class="metric-label">Tickets</p><p class="metric-value">47</p></div>
+  <div class="metric"><p class="metric-label">Net tons</p><p class="metric-value">1,723.38</p></div>
+  <div class="metric"><p class="metric-label">Total revenue</p><p class="metric-value">$42,556</p></div>
+</div>
+
+<div class="charts-grid">
+  <div class="chart-section">
+    <p class="chart-label">Net tons by product</p>
+    <div class="legend">
+      <span class="legend-item"><span class="legend-dot" style="background:#378ADD"></span>Cement</span>
+      <span class="legend-item"><span class="legend-dot" style="background:#1D9E75"></span>Wallboard 2"</span>
+      <span class="legend-item"><span class="legend-dot" style="background:#EF9F27"></span>Gypsum (90+/-)</span>
+    </div>
+    <div class="chart-wrap"><canvas id="productTonsChart" role="img" aria-label="Net tons by product: Cement 890, Wallboard 632, Gypsum 201">Net tons: Cement 890, Wallboard 2 inch 632, Gypsum 201.</canvas></div>
+  </div>
+  <div class="chart-section">
+    <p class="chart-label">Revenue by product</p>
+    <div class="legend">
+      <span class="legend-item"><span class="legend-dot" style="background:#378ADD"></span>Cement $18,061</span>
+      <span class="legend-item"><span class="legend-dot" style="background:#1D9E75"></span>Wallboard $15,018</span>
+      <span class="legend-item"><span class="legend-dot" style="background:#EF9F27"></span>Gypsum $9,477</span>
+    </div>
+    <div class="chart-wrap"><canvas id="productRevenueChart" role="img" aria-label="Revenue by product: Cement $18061, Wallboard $15018, Gypsum $9477">Revenue: Cement 18061, Wallboard 15018, Gypsum 9477.</canvas></div>
+  </div>
+</div>
+
+<div class="chart-section" style="margin-bottom:1.5rem;">
+  <p class="chart-label">Net tons &amp; revenue by customer</p>
+  <div class="legend">
+    <span class="legend-item"><span class="legend-dot" style="background:#378ADD"></span>Net tons</span>
+    <span class="legend-item"><span class="legend-dot" style="background:#7F77DD"></span>Revenue ($)</span>
+  </div>
+  <div class="customer-chart-wrap"><canvas id="customerChart" role="img" aria-label="Net tons and revenue by customer">American Eagle Ready Mix: 708.81 tons, $14,800. Georgia-Pacific: 632.34 tons, $15,018. Western Ag Service: 201.07 tons, $9,477. Cemex: 181.16 tons, $3,261.</canvas></div>
+</div>
+
+<div class="location-grid" style="margin-bottom:1.5rem;">
+  <div class="location-card">
+    <p class="location-name">BDH Mine</p>
+    <p class="location-revenue">$35,612</p>
+    <p class="location-detail">1,619.73 tons · 43 tickets</p>
+  </div>
+  <div class="location-card">
+    <p class="location-name">McFarland</p>
+    <p class="location-revenue">$6,945</p>
+    <p class="location-detail">103.65 tons · 4 tickets</p>
+  </div>
+</div>
+
+<div class="card">
+  <p class="chart-label" style="margin-bottom:12px;">Summary by product</p>
+  <table>
+    <thead>
+      <tr>
+        <th>Product</th>
+        <th>Tickets</th>
+        <th>Net tons</th>
+        <th>Avg price/ton</th>
+        <th>Total</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>Cement</td><td>25</td><td>889.97</td><td>$20.29</td><td>$18,061</td></tr>
+      <tr><td>Wallboard 2"</td><td>14</td><td>632.34</td><td>$23.75</td><td>$15,018</td></tr>
+      <tr><td>Gypsum (90+/-)</td><td>8</td><td>201.07</td><td>$47.13</td><td>$9,477</td></tr>
+      <tr><td>Total</td><td>47</td><td>1,723.38</td><td></td><td>$42,556</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<script>
+const gridColor = 'rgba(0,0,0,0.07)';
+const textColor = '#888';
+
+new Chart(document.getElementById('productTonsChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Cement', 'Wallboard 2"', 'Gypsum (90+/-)'],
+    datasets: [{ data: [889.97, 632.34, 201.07], backgroundColor: ['#378ADD','#1D9E75','#EF9F27'], borderRadius: 4, borderSkipped: false }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${ctx.parsed.y.toFixed(2)} tons` } } },
+    scales: {
+      x: { grid: { display: false }, ticks: { color: textColor, font: { size: 11 } } },
+      y: { grid: { color: gridColor }, ticks: { color: textColor, font: { size: 11 }, callback: v => v.toLocaleString() } }
+    }
+  }
+});
+
+new Chart(document.getElementById('productRevenueChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Cement', 'Wallboard 2"', 'Gypsum (90+/-)'],
+    datasets: [{ data: [18060.84, 15018.09, 9477.47], backgroundColor: ['#378ADD','#1D9E75','#EF9F27'], borderWidth: 2, borderColor: '#fff' }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` $${ctx.parsed.toLocaleString(undefined,{minimumFractionDigits:0,maximumFractionDigits:0})}` } } },
+    cutout: '62%'
+  }
+});
+
+new Chart(document.getElementById('customerChart'), {
+  type: 'bar',
+  data: {
+    labels: ['American Eagle Ready Mix', 'Georgia-Pacific', 'Western Ag Service', 'Cemex'],
+    datasets: [
+      { label: 'Net tons', data: [708.81, 632.34, 201.07, 181.16], backgroundColor: '#378ADD', borderRadius: 3, borderSkipped: false, yAxisID: 'y' },
+      { label: 'Revenue ($)', data: [14799.96, 15018.09, 9477.47, 3260.88], backgroundColor: 'rgba(127,119,221,0.55)', borderColor: '#7F77DD', borderWidth: 1.5, borderRadius: 3, borderSkipped: false, yAxisID: 'y2' }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { display: false }, ticks: { color: textColor, font: { size: 11 } } },
+      y: { position: 'left', grid: { color: gridColor }, ticks: { color: '#378ADD', font: { size: 11 }, callback: v => v.toLocaleString() }, title: { display: true, text: 'Net tons', color: '#378ADD', font: { size: 11 } } },
+      y2: { position: 'right', grid: { display: false }, ticks: { color: '#7F77DD', font: { size: 11 }, callback: v => '$' + (v/1000).toFixed(0) + 'k' }, title: { display: true, text: 'Revenue', color: '#7F77DD', font: { size: 11 } } }
+    }
+  }
+});
+</script>
+</body>
+</html>
